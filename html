@@ -1,0 +1,1118 @@
+import React, { useState, useEffect } from 'react';
+
+const SingularPluralApp = () => {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [currentAppSlide, setCurrentAppSlide] = useState(0);
+  const [quizActive, setQuizActive] = useState(false);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [score, setScore] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  const [quizType, setQuizType] = useState('all');
+  const [filteredQuestions, setFilteredQuestions] = useState([]);
+  const [windowSize, setWindowSize] = useState({
+    width: window.innerWidth,
+    height: window.innerHeight
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowSize({
+        width: window.innerWidth,
+        height: window.innerHeight
+      });
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const isMobile = windowSize.width < 768;
+  const isTablet = windowSize.width >= 768 && windowSize.width < 1024;
+  const isLandscape = windowSize.width > windowSize.height;
+
+  const rulesSlides = [
+    {
+      id: 1,
+      cardClass: 'card-s',
+      titleClass: 'title-s',
+      title: '-s ઉમેરવાનો નિયમ',
+      simpleRule: 'બહુતાંશ શબ્દોમાં ફક્ત -s ઉમેરો',
+      explanation: 'જે શબ્દો સામાન્ય રીતે સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે ફક્ત -s ઉમેરો.',
+      examples: [
+        { emoji: '🐱', singular: 'cat', plural: 'cats' },
+        { emoji: '🐶', singular: 'dog', plural: 'dogs' },
+        { emoji: '📚', singular: 'book', plural: 'books' },
+        { emoji: '🏠', singular: 'house', plural: 'houses' },
+        { emoji: '✏️', singular: 'pencil', plural: 'pencils' }
+      ]
+    },
+    {
+      id: 2,
+      cardClass: 'card-es',
+      titleClass: 'title-es',
+      title: '-es ઉમેરવાનો નિયમ',
+      simpleRule: 's, sh, ch, x, z અને o સાથે સમાપ્ત થતા શબ્દોમાં -es ઉમેરો',
+      explanation: 'જે શબ્દો s, sh, ch, x, z અથવા o અક્ષરોથી સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે -es ઉમેરો.',
+      examples: [
+        { emoji: '🚌', singular: 'bus', plural: 'buses' },
+        { emoji: '🍽️', singular: 'dish', plural: 'dishes' },
+        { emoji: '⛪', singular: 'church', plural: 'churches' },
+        { emoji: '📦', singular: 'box', plural: 'boxes' },
+        { emoji: '🥔', singular: 'potato', plural: 'potatoes' }
+      ]
+    },
+    {
+      id: 3,
+      cardClass: 'card-ies',
+      titleClass: 'title-ies',
+      title: 'y ને ies માં બદલવાનો નિયમ',
+      simpleRule: 'વ્યંજન + y સાથે સમાપ્ત થતા શબ્દોમાં y ને ies માં બદલો',
+      explanation: 'જે શબ્દો વ્યંજન અક્ષર + y સાથે સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે y ને ies માં બદલો.',
+      examples: [
+        { emoji: '👶', singular: 'baby', plural: 'babies' },
+        { emoji: '🎈', singular: 'party', plural: 'parties' },
+        { emoji: '🏙️', singular: 'city', plural: 'cities' },
+        { emoji: '🍓', singular: 'berry', plural: 'berries' },
+        { emoji: '🪰', singular: 'fly', plural: 'flies' }
+      ],
+      trick: 'યાદ રાખો: જો y પહેલાં સ્વર (a, e, i, o, u) હોય તો ફક્ત -s ઉમેરો: boy → boys, key → keys'
+    },
+    {
+      id: 4,
+      cardClass: 'card-ves',
+      titleClass: 'title-ves',
+      title: 'f/fe ને ves માં બદલવાનો નિયમ',
+      simpleRule: 'f અથવા fe સાથે સમાપ્ત થતા શબ્દોમાં f/fe ને ves માં બદલો',
+      explanation: 'જે શબ્દો f અથવા fe થી સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે f અથવા fe ને ves માં બદલો.',
+      examples: [
+        { emoji: '🔪', singular: 'knife', plural: 'knives' },
+        { emoji: '🐺', singular: 'wolf', plural: 'wolves' },
+        { emoji: '📚', singular: 'shelf', plural: 'shelves' },
+        { emoji: '🍃', singular: 'leaf', plural: 'leaves' },
+        { emoji: '👨‍👩‍👧', singular: 'wife', plural: 'wives' }
+      ]
+    },
+    {
+      id: 5,
+      cardClass: 'card-irregular',
+      titleClass: 'title-irregular',
+      title: 'અનિયમિત બહુવચન',
+      simpleRule: 'કેટલાક શબ્દો કોઈ નિયમનું પાલન કરતા નથી - તેમને યાદ રાખવા પડે',
+      explanation: 'આ શબ્દો અનિયમિત છે અને કોઈ ચોક્કસ નિયમનું પાલન કરતા નથી. તેમને યાદ રાખવા પડે છે.',
+      examples: [
+        { emoji: '👨', singular: 'man', plural: 'men' },
+        { emoji: '👩', singular: 'woman', plural: 'women' },
+        { emoji: '🦷', singular: 'tooth', plural: 'teeth' },
+        { emoji: '🦶', singular: 'foot', plural: 'feet' },
+        { emoji: '🐁', singular: 'mouse', plural: 'mice' },
+        { emoji: '🧒', singular: 'child', plural: 'children' }
+      ],
+      trick: 'કેટલાક શબ્દો એકવચન અને બહુવચનમાં સરખા જ રહે છે: sheep, fish, deer'
+    }
+  ];
+
+  const quizQuestions = [
+    {
+      type: 'sentence',
+      sentence: 'I have two _____.',
+      word: 'cat',
+      options: ['cats', 'cates', 'caties', 'cat'],
+      correct: 'cats'
+    },
+    {
+      type: 'sentence',
+      sentence: 'The _____ are playing.',
+      word: 'child',
+      options: ['childs', 'childes', 'children', 'child'],
+      correct: 'children'
+    },
+    {
+      type: 'sentence',
+      sentence: 'There are many _____ in the park.',
+      word: 'baby',
+      options: ['babies', 'babys', 'babyies', 'babyes'],
+      correct: 'babies'
+    },
+    {
+      type: 'sentence',
+      sentence: 'I saw three _____ today.',
+      word: 'bus',
+      options: ['buses', 'buss', 'busies', 'bus'],
+      correct: 'buses'
+    },
+    {
+      type: 'sentence',
+      sentence: 'The _____ are sharp.',
+      word: 'knife',
+      options: ['knives', 'knifes', 'knifees', 'knife'],
+      correct: 'knives'
+    },
+    {
+      type: 'sentence',
+      sentence: 'She bought five _____.',
+      word: 'dress',
+      options: ['dresses', 'dresss', 'dresis', 'dress'],
+      correct: 'dresses'
+    },
+    {
+      type: 'sentence',
+      sentence: 'The _____ are singing.',
+      word: 'lady',
+      options: ['ladies', 'ladys', 'ladyies', 'lady'],
+      correct: 'ladies'
+    },
+    {
+      type: 'sentence',
+      sentence: 'I need two _____ for the recipe.',
+      word: 'potato',
+      options: ['potatoes', 'potatos', 'potatoies', 'potato'],
+      correct: 'potatoes'
+    },
+    {
+      type: 'sentence',
+      sentence: 'The _____ are swimming in the pond.',
+      word: 'fish',
+      options: ['fish', 'fishes', 'fishies', 'fishs'],
+      correct: 'fish'
+    },
+    {
+      type: 'sentence',
+      sentence: 'All the _____ are on the shelf.',
+      word: 'book',
+      options: ['books', 'bookes', 'bookies', 'book'],
+      correct: 'books'
+    },
+    {
+      type: 'sentence',
+      sentence: 'I saw many _____ in the forest.',
+      word: 'deer',
+      options: ['deer', 'deers', 'deeres', 'deeries'],
+      correct: 'deer'
+    },
+    {
+      type: 'sentence',
+      sentence: 'The _____ are very tall.',
+      word: 'man',
+      options: ['men', 'mans', 'manes', 'man'],
+      correct: 'men'
+    },
+    {
+      type: 'sentence',
+      sentence: 'She has two _____.',
+      word: 'toy',
+      options: ['toys', 'toies', 'toyes', 'toy'],
+      correct: 'toys'
+    },
+    {
+      type: 'sentence',
+      sentence: 'The _____ fell from the tree.',
+      word: 'leaf',
+      options: ['leaves', 'leafs', 'leafes', 'leaf'],
+      correct: 'leaves'
+    },
+    {
+      type: 'sentence',
+      sentence: 'We need three _____ of bread.',
+      word: 'loaf',
+      options: ['loaves', 'loafs', 'loafes', 'loaf'],
+      correct: 'loaves'
+    },
+    {
+      type: 'word',
+      word: 'dog',
+      sentence: 'dog → _____',
+      options: ['dogs', 'doges', 'dogies', 'dog'],
+      correct: 'dogs'
+    },
+    {
+      type: 'word',
+      word: 'box',
+      sentence: 'box → _____',
+      options: ['boxes', 'boxs', 'boxies', 'box'],
+      correct: 'boxes'
+    },
+    {
+      type: 'word',
+      word: 'city',
+      sentence: 'city → _____',
+      options: ['cities', 'citys', 'cityies', 'city'],
+      correct: 'cities'
+    },
+    {
+      type: 'word',
+      word: 'leaf',
+      sentence: 'leaf → _____',
+      options: ['leaves', 'leafs', 'leafes', 'leaf'],
+      correct: 'leaves'
+    },
+    {
+      type: 'word',
+      word: 'man',
+      sentence: 'man → _____',
+      options: ['men', 'mans', 'manes', 'man'],
+      correct: 'men'
+    },
+    {
+      type: 'word',
+      word: 'watch',
+      sentence: 'watch → _____',
+      options: ['watches', 'watchs', 'watchies', 'watch'],
+      correct: 'watches'
+    },
+    {
+      type: 'word',
+      word: 'fly',
+      sentence: 'fly → _____',
+      options: ['flies', 'flys', 'flyies', 'fly'],
+      correct: 'flies'
+    },
+    {
+      type: 'word',
+      word: 'tooth',
+      sentence: 'tooth → _____',
+      options: ['teeth', 'tooths', 'toothes', 'tooth'],
+      correct: 'teeth'
+    },
+    {
+      type: 'word',
+      word: 'wolf',
+      sentence: 'wolf → _____',
+      options: ['wolves', 'wolfs', 'wolfes', 'wolf'],
+      correct: 'wolves'
+    },
+    {
+      type: 'word',
+      word: 'class',
+      sentence: 'class → _____',
+      options: ['classes', 'classs', 'clasies', 'class'],
+      correct: 'classes'
+    },
+    {
+      type: 'word',
+      word: 'story',
+      sentence: 'story → _____',
+      options: ['stories', 'storys', 'storyies', 'story'],
+      correct: 'stories'
+    },
+    {
+      type: 'word',
+      word: 'foot',
+      sentence: 'foot → _____',
+      options: ['feet', 'foots', 'footes', 'foot'],
+      correct: 'feet'
+    },
+    {
+      type: 'word',
+      word: 'tomato',
+      sentence: 'tomato → _____',
+      options: ['tomatoes', 'tomatos', 'tomatoies', 'tomato'],
+      correct: 'tomatoes'
+    },
+    {
+      type: 'word',
+      word: 'church',
+      sentence: 'church → _____',
+      options: ['churches', 'churchs', 'churchies', 'church'],
+      correct: 'churches'
+    },
+    {
+      type: 'word',
+      word: 'mouse',
+      sentence: 'mouse → _____',
+      options: ['mice', 'mouses', 'mousies', 'mouse'],
+      correct: 'mice'
+    },
+    {
+      type: 'word',
+      word: 'pen',
+      sentence: 'pen → _____',
+      options: ['pens', 'penes', 'penies', 'pen'],
+      correct: 'pens'
+    },
+    {
+      type: 'word',
+      word: 'bench',
+      sentence: 'bench → _____',
+      options: ['benches', 'benchs', 'benchies', 'bench'],
+      correct: 'benches'
+    },
+    {
+      type: 'word',
+      word: 'country',
+      sentence: 'country → _____',
+      options: ['countries', 'countrys', 'countryies', 'country'],
+      correct: 'countries'
+    },
+    {
+      type: 'word',
+      word: 'half',
+      sentence: 'half → _____',
+      options: ['halves', 'halfs', 'halfes', 'half'],
+      correct: 'halves'
+    },
+    {
+      type: 'word',
+      word: 'woman',
+      sentence: 'woman → _____',
+      options: ['women', 'womans', 'womanes', 'woman'],
+      correct: 'women'
+    },
+    {
+      type: 'word',
+      word: 'hero',
+      sentence: 'hero → _____',
+      options: ['heroes', 'heros', 'heroies', 'hero'],
+      correct: 'heroes'
+    },
+    {
+      type: 'word',
+      word: 'key',
+      sentence: 'key → _____',
+      options: ['keys', 'keies', 'keyes', 'key'],
+      correct: 'keys'
+    },
+    {
+      type: 'word',
+      word: 'life',
+      sentence: 'life → _____',
+      options: ['lives', 'lifes', 'lifees', 'life'],
+      correct: 'lives'
+    },
+    {
+      type: 'word',
+      word: 'dish',
+      sentence: 'dish → _____',
+      options: ['dishes', 'dishs', 'dishies', 'dish'],
+      correct: 'dishes'
+    },
+    {
+      type: 'word',
+      word: 'sheep',
+      sentence: 'sheep → _____',
+      options: ['sheep', 'sheeps', 'sheepes', 'sheepies'],
+      correct: 'sheep'
+    }
+  ];
+
+  const handleSlideChange = (direction) => {
+    if (direction === 'next' && currentSlide < rulesSlides.length - 1) {
+      setCurrentSlide(currentSlide + 1);
+    } else if (direction === 'prev' && currentSlide > 0) {
+      setCurrentSlide(currentSlide - 1);
+    }
+  };
+
+  const handleDotClick = (index) => {
+    setCurrentSlide(index);
+  };
+
+  const startQuiz = () => {
+    setQuizActive(true);
+    setCurrentAppSlide(1);
+  };
+
+  const selectQuizType = (type) => {
+    setQuizType(type);
+    let questions = quizQuestions;
+    if (type === 'sentence') {
+      questions = quizQuestions.filter(q => q.type === 'sentence');
+    } else if (type === 'word') {
+      questions = quizQuestions.filter(q => q.type === 'word');
+    }
+    setFilteredQuestions(questions);
+    setCurrentQuestion(0);
+    setScore(0);
+    setSelectedOption(null);
+    setShowFeedback(false);
+    setAnswered(false);
+    setCurrentAppSlide(2);
+  };
+
+  const backToRules = () => {
+    setQuizActive(false);
+    setCurrentAppSlide(0);
+  };
+
+  const backToQuizSelection = () => {
+    setCurrentAppSlide(1);
+  };
+
+  const handleOptionSelect = (option) => {
+    if (answered) return;
+    setSelectedOption(option);
+  };
+
+  const handleSubmit = () => {
+    if (selectedOption === null || answered) return;
+    
+    const isCorrect = selectedOption === quizQuestions[currentQuestion].correct;
+    if (isCorrect) {
+      setScore(score + 1);
+    }
+    setShowFeedback(true);
+    setAnswered(true);
+  };
+
+  const handleNext = () => {
+    if (currentQuestion < filteredQuestions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+      setSelectedOption(null);
+      setShowFeedback(false);
+      setAnswered(false);
+    } else {
+      alert(`ક્વિઝ પૂર્ણ થઈ! તમારો સ્કોર: ${score + (selectedOption === filteredQuestions[currentQuestion].correct ? 1 : 0)}/${filteredQuestions.length}`);
+      backToQuizSelection();
+    }
+  };
+
+  const currentRuleSlide = rulesSlides[currentSlide];
+  const currentQuiz = filteredQuestions[currentQuestion];
+
+  return (
+    <div style={{
+      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      minHeight: '100vh',
+      height: isLandscape && isMobile ? '100vh' : 'auto',
+      padding: isMobile ? '10px' : isTablet ? '15px' : '20px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: isLandscape && isMobile ? 'hidden' : 'auto'
+    }}>
+      <div style={{ 
+        maxWidth: isMobile ? '100%' : isTablet ? '600px' : '800px',
+        width: '100%',
+        margin: '0 auto',
+        height: isLandscape && isMobile ? '100%' : 'auto',
+        display: 'flex',
+        flexDirection: 'column'
+      }}>
+        {/* Rules Section */}
+        {currentAppSlide === 0 && (
+          <div style={{
+            background: 'white',
+            borderRadius: '20px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            height: isLandscape && isMobile ? '100%' : 'auto'
+          }}>
+            {/* Header */}
+            <div style={{
+              background: '#2196F3',
+              color: 'white',
+              padding: isMobile && isLandscape ? '8px' : isMobile ? '12px' : '15px',
+              textAlign: 'center',
+              flexShrink: 0
+            }}>
+              <h2 style={{ 
+                fontSize: isMobile && isLandscape ? '16px' : isMobile ? '18px' : isTablet ? '20px' : '22px', 
+                marginBottom: '5px' 
+              }}>એકવચન-બહુવચન નિયમો - સરળ સમજ</h2>
+              <p style={{ 
+                fontSize: isMobile && isLandscape ? '11px' : isMobile ? '12px' : '14px' 
+              }}>ખૂબ જ સરળ રીતે સમજો Singular-Plural ના નિયમો</p>
+            </div>
+
+            {/* Slideshow Container */}
+            <div style={{
+              padding: isMobile && isLandscape ? '8px' : isMobile ? '10px' : '15px',
+              flex: 1,
+              overflowY: 'auto',
+              minHeight: 0
+            }}>
+              <div style={{
+                background: '#f8f9fa',
+                borderRadius: '15px',
+                padding: isMobile && isLandscape ? '10px' : isMobile ? '15px' : '20px',
+                borderLeft: `5px solid ${currentRuleSlide.cardClass === 'card-s' ? '#FF5722' : 
+                  currentRuleSlide.cardClass === 'card-es' ? '#4CAF50' :
+                  currentRuleSlide.cardClass === 'card-ies' ? '#2196F3' :
+                  currentRuleSlide.cardClass === 'card-ves' ? '#9C27B0' : '#FF9800'}`
+              }}>
+                {/* Title */}
+                <div style={{
+                  fontSize: isMobile && isLandscape ? '14px' : isMobile ? '18px' : isTablet ? '20px' : '22px',
+                  fontWeight: 'bold',
+                  textAlign: 'center',
+                  marginBottom: isMobile && isLandscape ? '8px' : '15px',
+                  padding: isMobile && isLandscape ? '6px' : isMobile ? '8px' : '10px',
+                  borderRadius: '10px',
+                  color: 'white',
+                  background: currentRuleSlide.titleClass === 'title-s' ? '#FF5722' :
+                    currentRuleSlide.titleClass === 'title-es' ? '#4CAF50' :
+                    currentRuleSlide.titleClass === 'title-ies' ? '#2196F3' :
+                    currentRuleSlide.titleClass === 'title-ves' ? '#9C27B0' : '#FF9800'
+                }}>
+                  {currentRuleSlide.title}
+                </div>
+
+                {/* Simple Rule */}
+                <div style={{
+                  fontSize: isMobile && isLandscape ? '13px' : isMobile ? '16px' : '18px',
+                  textAlign: 'center',
+                  marginBottom: isMobile && isLandscape ? '8px' : '15px',
+                  fontWeight: 'bold',
+                  color: '#333'
+                }}>
+                  {currentRuleSlide.simpleRule}
+                </div>
+
+                {/* Explanation */}
+                <div style={{
+                  background: '#e3f2fd',
+                  padding: isMobile && isLandscape ? '6px' : isMobile ? '10px' : '12px',
+                  borderRadius: '10px',
+                  marginBottom: isMobile && isLandscape ? '8px' : '15px',
+                  lineHeight: '1.5',
+                  fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px'
+                }}>
+                  <strong>સરળ નિયમ:</strong> {currentRuleSlide.explanation}
+                </div>
+
+                {/* Examples */}
+                <div style={{
+                  background: '#f1f8e9',
+                  padding: isMobile && isLandscape ? '6px' : isMobile ? '10px' : '12px',
+                  borderRadius: '10px'
+                }}>
+                  {currentRuleSlide.examples.map((ex, idx) => (
+                    <div key={idx} style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      margin: isMobile && isLandscape ? '4px 0' : '8px 0',
+                      padding: '5px',
+                      fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px'
+                    }}>
+                      <span style={{ 
+                        fontSize: isMobile && isLandscape ? '16px' : isMobile ? '18px' : '20px', 
+                        marginRight: '10px', 
+                        width: isMobile ? '25px' : '30px' 
+                      }}>
+                        {ex.emoji}
+                      </span>
+                      <span style={{ flex: 1 }}>
+                        <span style={{ fontWeight: 'bold', color: '#2196F3' }}>{ex.singular}</span>
+                        {' → '}
+                        <span style={{ fontWeight: 'bold', color: '#4CAF50' }}>{ex.plural}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Trick Box */}
+                {currentRuleSlide.trick && (
+                  <div style={{
+                    background: '#fff3e0',
+                    padding: isMobile && isLandscape ? '6px' : isMobile ? '10px' : '12px',
+                    borderRadius: '10px',
+                    marginTop: isMobile && isLandscape ? '8px' : '10px',
+                    borderLeft: '4px solid #FF9800',
+                    fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px'
+                  }}>
+                    <div style={{
+                      fontWeight: 'bold',
+                      color: '#E65100',
+                      marginBottom: '5px'
+                    }}>
+                      💡 યાદ રાખો:
+                    </div>
+                    {currentRuleSlide.trick}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Navigation Buttons */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              padding: isMobile && isLandscape ? '6px' : isMobile ? '10px' : '15px',
+              background: '#f5f5f5',
+              gap: isMobile && isLandscape ? '6px' : isMobile ? '8px' : '10px',
+              flexWrap: 'wrap',
+              flexShrink: 0
+            }}>
+              <button
+                onClick={() => handleSlideChange('prev')}
+                disabled={currentSlide === 0}
+                style={{
+                  background: '#2196F3',
+                  color: 'white',
+                  border: 'none',
+                  padding: isMobile && isLandscape ? '8px 12px' : isMobile ? '10px 15px' : '12px 20px',
+                  borderRadius: '8px',
+                  cursor: currentSlide === 0 ? 'not-allowed' : 'pointer',
+                  fontWeight: 'bold',
+                  fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px',
+                  flex: isMobile ? '1 1 40%' : '1',
+                  minWidth: isMobile && isLandscape ? '80px' : isMobile ? '100px' : '120px',
+                  opacity: currentSlide === 0 ? 0.5 : 1
+                }}
+              >
+                ← પાછળ
+              </button>
+              <button
+                onClick={() => handleSlideChange('next')}
+                disabled={currentSlide === rulesSlides.length - 1}
+                style={{
+                  background: '#2196F3',
+                  color: 'white',
+                  border: 'none',
+                  padding: isMobile && isLandscape ? '8px 12px' : isMobile ? '10px 15px' : '12px 20px',
+                  borderRadius: '8px',
+                  cursor: currentSlide === rulesSlides.length - 1 ? 'not-allowed' : 'pointer',
+                  fontWeight: 'bold',
+                  fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px',
+                  flex: isMobile ? '1 1 40%' : '1',
+                  minWidth: isMobile && isLandscape ? '80px' : isMobile ? '100px' : '120px',
+                  opacity: currentSlide === rulesSlides.length - 1 ? 0.5 : 1
+                }}
+              >
+                આગળ →
+              </button>
+              <button
+                onClick={startQuiz}
+                style={{
+                  background: 'linear-gradient(135deg, #4CAF50, #45a049)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: isMobile && isLandscape ? '8px 12px' : isMobile ? '10px 15px' : '12px 20px',
+                  fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  flex: isMobile ? '1 1 100%' : '1',
+                  minWidth: isMobile && isLandscape ? '80px' : isMobile ? '100%' : '140px',
+                  boxShadow: '0 4px 15px rgba(76, 175, 80, 0.3)'
+                }}
+              >
+                ક્વિઝ શરૂ કરો 🎯
+              </button>
+            </div>
+
+            {/* Dots */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              padding: isMobile && isLandscape ? '4px' : '10px',
+              background: '#f5f5f5',
+              flexShrink: 0
+            }}>
+              {rulesSlides.map((_, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => handleDotClick(idx)}
+                  style={{
+                    width: isMobile && isLandscape ? '8px' : '12px',
+                    height: isMobile && isLandscape ? '8px' : '12px',
+                    background: idx === currentSlide ? '#2196F3' : '#ccc',
+                    borderRadius: '50%',
+                    margin: '0 5px',
+                    cursor: 'pointer'
+                  }}
+                />
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div style={{
+              textAlign: 'center',
+              padding: isMobile && isLandscape ? '6px' : isMobile ? '12px' : '15px',
+              background: '#333',
+              color: 'white',
+              fontSize: isMobile && isLandscape ? '10px' : isMobile ? '12px' : '14px',
+              borderRadius: '0 0 20px 20px',
+              flexShrink: 0
+            }}>
+              <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>
+                Pipardi 2 Primary School
+              </div>
+              <div style={{ fontStyle: 'italic' }}>
+                Makvana Sanjaysir
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Quiz Section */}
+        {currentAppSlide === 1 && (
+          <div style={{
+            background: 'white',
+            borderRadius: '20px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            height: isLandscape && isMobile ? '100%' : 'auto'
+          }}>
+            {/* Quiz Type Selection Header */}
+            <div style={{
+              background: '#4CAF50',
+              color: 'white',
+              padding: isMobile && isLandscape ? '10px' : isMobile ? '15px' : '20px',
+              textAlign: 'center',
+              flexShrink: 0
+            }}>
+              <h2 style={{ 
+                fontSize: isMobile && isLandscape ? '16px' : isMobile ? '20px' : '24px', 
+                marginBottom: isMobile && isLandscape ? '6px' : '10px' 
+              }}>ક્વિઝ પ્રકાર પસંદ કરો</h2>
+              <p style={{ 
+                fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px', 
+                opacity: 0.9,
+                display: isMobile && isLandscape ? 'none' : 'block'
+              }}>તમે કયા પ્રકારની ક્વિઝ રમવા માંગો છો?</p>
+              <button
+                onClick={backToRules}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  color: 'white',
+                  border: '1px solid rgba(255, 255, 255, 0.5)',
+                  borderRadius: '20px',
+                  padding: isMobile && isLandscape ? '5px 10px' : isMobile ? '6px 12px' : '8px 15px',
+                  cursor: 'pointer',
+                  fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px',
+                  marginTop: isMobile && isLandscape ? '6px' : '10px'
+                }}
+              >
+                ← નિયમો પર પાછા જાઓ
+              </button>
+            </div>
+
+            {/* Quiz Type Options */}
+            <div style={{ 
+              padding: isMobile && isLandscape ? '12px' : isMobile ? '20px' : '30px',
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              overflow: 'auto'
+            }}>
+              <div style={{
+                display: 'grid',
+                gap: isMobile && isLandscape ? '8px' : isMobile ? '12px' : '15px',
+                gridTemplateColumns: isLandscape ? 'repeat(3, 1fr)' : '1fr',
+                width: '100%'
+              }}>
+                {/* All Questions */}
+                <button
+                  onClick={() => selectQuizType('all')}
+                  style={{
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '15px',
+                    padding: isMobile && isLandscape ? '12px' : isMobile ? '20px' : '25px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
+                    transition: 'transform 0.2s'
+                  }}
+                  onMouseEnter={(e) => e.target.style.transform = 'translateY(-3px)'}
+                  onMouseLeave={(e) => e.target.style.transform = 'translateY(0)'}
+                >
+                  <div style={{ fontSize: isMobile && isLandscape ? '24px' : isMobile ? '28px' : '32px', marginBottom: '10px' }}>🎯</div>
+                  <div style={{ 
+                    fontSize: isMobile && isLandscape ? '14px' : isMobile ? '18px' : '20px', 
+                    fontWeight: 'bold', 
+                    marginBottom: '5px' 
+                  }}>
+                    બધા પ્રશ્નો (40)
+                  </div>
+                  <div style={{ 
+                    fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px', 
+                    opacity: 0.9 
+                  }}>
+                    વાક્ય અને શબ્દ બંને પ્રકારના પ્રશ્નો
+                  </div>
+                </button>
+
+                {/* Sentence Quiz */}
+                <button
+                  onClick={() => selectQuizType('sentence')}
+                  style={{
+                    background: 'linear-gradient(135deg, #2196F3 0%, #1976D2 100%)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '15px',
+                    padding: isMobile && isLandscape ? '12px' : isMobile ? '20px' : '25px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    boxShadow: '0 4px 15px rgba(33, 150, 243, 0.3)',
+                    transition: 'transform 0.2s'
+                  }}
+                  onMouseEnter={(e) => e.target.style.transform = 'translateY(-3px)'}
+                  onMouseLeave={(e) => e.target.style.transform = 'translateY(0)'}
+                >
+                  <div style={{ fontSize: isMobile && isLandscape ? '24px' : isMobile ? '28px' : '32px', marginBottom: '10px' }}>📝</div>
+                  <div style={{ 
+                    fontSize: isMobile && isLandscape ? '14px' : isMobile ? '18px' : '20px', 
+                    fontWeight: 'bold', 
+                    marginBottom: '5px' 
+                  }}>
+                    વાક્ય ક્વિઝ (15)
+                  </div>
+                  <div style={{ 
+                    fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px', 
+                    opacity: 0.9 
+                  }}>
+                    વાક્યમાં ખાલી જગ્યા ભરો
+                  </div>
+                </button>
+
+                {/* Word Quiz */}
+                <button
+                  onClick={() => selectQuizType('word')}
+                  style={{
+                    background: 'linear-gradient(135deg, #FF9800 0%, #F57C00 100%)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '15px',
+                    padding: isMobile && isLandscape ? '12px' : isMobile ? '20px' : '25px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    boxShadow: '0 4px 15px rgba(255, 152, 0, 0.3)',
+                    transition: 'transform 0.2s'
+                  }}
+                  onMouseEnter={(e) => e.target.style.transform = 'translateY(-3px)'}
+                  onMouseLeave={(e) => e.target.style.transform = 'translateY(0)'}
+                >
+                  <div style={{ fontSize: isMobile && isLandscape ? '24px' : isMobile ? '28px' : '32px', marginBottom: '10px' }}>📖</div>
+                  <div style={{ 
+                    fontSize: isMobile && isLandscape ? '14px' : isMobile ? '18px' : '20px', 
+                    fontWeight: 'bold', 
+                    marginBottom: '5px' 
+                  }}>
+                    શબ્દ ક્વિઝ (25)
+                  </div>
+                  <div style={{ 
+                    fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px', 
+                    opacity: 0.9 
+                  }}>
+                    શબ્દનું બહુવચન શોધો
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Quiz Questions */}
+        {currentAppSlide === 2 && currentQuiz && (
+          <div style={{
+            background: 'white',
+            borderRadius: '20px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            height: isLandscape && isMobile ? '100%' : 'auto'
+          }}>
+            {/* Quiz Header */}
+            <div style={{
+              background: '#4CAF50',
+              color: 'white',
+              padding: isMobile && isLandscape ? '8px' : isMobile ? '12px' : '15px',
+              textAlign: 'center',
+              flexShrink: 0
+            }}>
+              <h2 style={{ 
+                fontSize: isMobile && isLandscape ? '16px' : isMobile ? '18px' : '22px', 
+                marginBottom: isMobile && isLandscape ? '6px' : '10px' 
+              }}>
+                {quizType === 'all' ? 'સંપૂર્ણ ક્વિઝ' : quizType === 'sentence' ? 'વાક્ય ક્વિઝ' : 'શબ્દ ક્વિઝ'}
+              </h2>
+              <button
+                onClick={backToQuizSelection}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  color: 'white',
+                  border: '1px solid rgba(255, 255, 255, 0.5)',
+                  borderRadius: '20px',
+                  padding: isMobile && isLandscape ? '5px 10px' : isMobile ? '6px 12px' : '8px 15px',
+                  cursor: 'pointer',
+                  fontSize: isMobile && isLandscape ? '11px' : isMobile ? '13px' : '14px'
+                }}
+              >
+                ← પાછા જાઓ
+              </button>
+            </div>
+
+            {/* Progress Bar */}
+            <div style={{
+              height: isMobile && isLandscape ? '4px' : '6px',
+              background: '#e9ecef',
+              borderRadius: '3px',
+              margin: isMobile && isLandscape ? '6px 10px' : isMobile ? '8px 12px' : '10px 15px',
+              overflow: 'hidden',
+              flexShrink: 0
+            }}>
+              <div style={{
+                height: '100%',
+                background: '#4CAF50',
+                width: `${((currentQuestion + 1) / filteredQuestions.length) * 100}%`,
+                transition: 'width 0.3s ease'
+              }} />
+            </div>
+
+            {/* Question Container */}
+            <div style={{ 
+              padding: isMobile && isLandscape ? '10px' : isMobile ? '15px' : '20px',
+              flex: 1,
+              overflowY: 'auto',
+              minHeight: 0
+            }}>
+              {/* Question Box */}
+              <div style={{
+                background: '#f8f9fa',
+                border: '2px solid #e9ecef',
+                borderRadius: '15px',
+                padding: isMobile && isLandscape ? '12px' : isMobile ? '15px' : '20px',
+                marginBottom: isMobile && isLandscape ? '10px' : isMobile ? '15px' : '20px',
+                textAlign: 'center'
+              }}>
+                {currentQuiz.type === 'word' ? (
+                  <>
+                    <div style={{
+                      fontSize: isMobile && isLandscape ? '24px' : isMobile ? '28px' : isTablet ? '32px' : '36px',
+                      fontWeight: 'bold',
+                      color: '#2196F3',
+                      margin: isMobile && isLandscape ? '10px 0' : '20px 0',
+                      textShadow: '2px 2px 4px rgba(0,0,0,0.1)'
+                    }}>
+                      {currentQuiz.word}
+                    </div>
+                    <div style={{
+                      fontSize: isMobile && isLandscape ? '16px' : isMobile ? '18px' : '24px',
+                      margin: isMobile && isLandscape ? '10px 0' : '15px 0',
+                      lineHeight: '1.5'
+                    }}>
+                      {currentQuiz.sentence}
+                    </div>
+                  </>
+                ) : (
+                  <div style={{
+                    fontSize: isMobile && isLandscape ? '14px' : isMobile ? '16px' : '20px',
+                    fontWeight: 'bold',
+                    color: '#333',
+                    lineHeight: '1.4'
+                  }}>
+                    {currentQuiz.sentence}
+                  </div>
+                )}
+              </div>
+
+              {/* Options */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: isMobile && isLandscape ? '8px' : isMobile ? '10px' : '12px',
+                marginBottom: isMobile && isLandscape ? '8px' : isMobile ? '12px' : '15px'
+              }}>
+                {currentQuiz.options.map((option, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleOptionSelect(option)}
+                    disabled={answered}
+                    style={{
+                      background: selectedOption === option ? '#4CAF50' : '#2196F3',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '10px',
+                      padding: isMobile && isLandscape ? '10px 6px' : isMobile ? '12px 8px' : '15px 10px',
+                      fontSize: isMobile && isLandscape ? '14px' : isMobile ? '16px' : '18px',
+                      fontWeight: 'bold',
+                      cursor: answered ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.3s ease',
+                      transform: selectedOption === option ? 'scale(1.05)' : 'scale(1)',
+                      minHeight: isMobile && isLandscape ? '40px' : isMobile ? '45px' : '50px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+
+              {/* Feedback */}
+              {showFeedback && (
+                <div style={{
+                  textAlign: 'center',
+                  fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px',
+                  fontWeight: 'bold',
+                  minHeight: isMobile && isLandscape ? '20px' : '24px',
+                  margin: isMobile && isLandscape ? '6px 0' : '10px 0',
+                  padding: isMobile && isLandscape ? '6px' : '8px',
+                  borderRadius: '8px',
+                  background: selectedOption === currentQuiz.correct ? '#d4edda' : '#f8d7da',
+                  color: selectedOption === currentQuiz.correct ? '#155724' : '#721c24'
+                }}>
+                  {selectedOption === currentQuiz.correct ? '✓ સાચો જવાબ!' : `✗ ખોટો જવાબ! સાચો જવાબ: ${currentQuiz.correct}`}
+                </div>
+              )}
+
+              {/* Submit/Next Button */}
+              {!answered ? (
+                <button
+                  onClick={handleSubmit}
+                  disabled={selectedOption === null}
+                  style={{
+                    background: '#FF9800',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: isMobile && isLandscape ? '10px' : isMobile ? '12px' : '15px',
+                    width: '100%',
+                    fontSize: isMobile && isLandscape ? '14px' : isMobile ? '16px' : '18px',
+                    fontWeight: 'bold',
+                    cursor: selectedOption === null ? 'not-allowed' : 'pointer',
+                    opacity: selectedOption === null ? 0.5 : 1
+                  }}
+                >
+                  જવાબ તપાસો
+                </button>
+              ) : (
+                <button
+                  onClick={handleNext}
+                  style={{
+                    background: '#FF9800',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: isMobile && isLandscape ? '10px' : isMobile ? '12px' : '15px',
+                    width: '100%',
+                    fontSize: isMobile && isLandscape ? '14px' : isMobile ? '16px' : '18px',
+                    fontWeight: 'bold',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {currentQuestion < filteredQuestions.length - 1 ? 'આગળનો પ્રશ્ન →' : 'પરિણામ જુઓ 🎉'}
+                </button>
+              )}
+            </div>
+
+            {/* Score Container */}
+            <div style={{
+              textAlign: 'center',
+              padding: isMobile && isLandscape ? '8px' : isMobile ? '10px' : '12px',
+              fontSize: isMobile && isLandscape ? '12px' : isMobile ? '14px' : '16px',
+              background: '#f9f9f9',
+              borderTop: '1px solid #eee',
+              flexShrink: 0
+            }}>
+              <strong>પ્રશ્ન:</strong> {currentQuestion + 1}/{filteredQuestions.length} | 
+              <strong> સ્કોર:</strong> {score}/{filteredQuestions.length}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default SingularPluralApp;
