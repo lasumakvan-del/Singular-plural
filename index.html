@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>એકવચન-બહુવચન નિયમો અને ક્વિઝ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const App=()=>{
+  const [currentSlide,setCurrentSlide]=useState(0);
+  const [currentAppSlide,setCurrentAppSlide]=useState(0);
+  const [currentQuestion,setCurrentQuestion]=useState(0);
+  const [selectedOption,setSelectedOption]=useState(null);
+  const [score,setScore]=useState(0);
+  const [showFeedback,setShowFeedback]=useState(false);
+  const [answered,setAnswered]=useState(false);
+  const [quizType,setQuizType]=useState('all');
+  const [filteredQuestions,setFilteredQuestions]=useState([]);
+  const [windowSize,setWindowSize]=useState({width:window.innerWidth,height:window.innerHeight});
+
+  useEffect(()=>{
+    const h=()=>setWindowSize({width:window.innerWidth,height:window.innerHeight});
+    window.addEventListener('resize',h);
+    return ()=>window.removeEventListener('resize',h);
+  },[]);
+
+  const isMobile=windowSize.width<768;
+  const isTablet=windowSize.width>=768&&windowSize.width<1024;
+  const isLandscape=windowSize.width>windowSize.height;
+  const ls=isMobile&&isLandscape;
+  const fs=(a,b,c)=>ls?a:isMobile?b:c;
+  const pd=(a,b,c)=>ls?a:isMobile?b:c;
+
+  const rulesSlides=[
+    {title:'-s ઉમેરવાનો નિયમ',simpleRule:'બહુતાંશ શબ્દોમાં ફક્ત -s ઉમેરો',explanation:'જે શબ્દો સામાન્ય રીતે સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે ફક્ત -s ઉમેરો.',color:'#FF5722',examples:[{emoji:'🐱',s:'cat',p:'cats'},{emoji:'🐶',s:'dog',p:'dogs'},{emoji:'📚',s:'book',p:'books'},{emoji:'🏠',s:'house',p:'houses'},{emoji:'✏️',s:'pencil',p:'pencils'}]},
+    {title:'-es ઉમેરવાનો નિયમ',simpleRule:'s, sh, ch, x, z અને o સાથે સમાપ્ત થતા શબ્દોમાં -es ઉમેરો',explanation:'જે શબ્દો s, sh, ch, x, z અથવા o અક્ષરોથી સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે -es ઉમેરો.',color:'#4CAF50',examples:[{emoji:'🚌',s:'bus',p:'buses'},{emoji:'🍽️',s:'dish',p:'dishes'},{emoji:'⛪',s:'church',p:'churches'},{emoji:'📦',s:'box',p:'boxes'},{emoji:'🥔',s:'potato',p:'potatoes'}]},
+    {title:'y ને ies માં બદલવાનો નિયમ',simpleRule:'વ્યંજન + y સાથે સમાપ્ત થતા શબ્દોમાં y ને ies માં બદલો',explanation:'જે શબ્દો વ્યંજન અક્ષર + y સાથે સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે y ને ies માં બદલો.',color:'#2196F3',examples:[{emoji:'👶',s:'baby',p:'babies'},{emoji:'🎈',s:'party',p:'parties'},{emoji:'🏙️',s:'city',p:'cities'},{emoji:'🍓',s:'berry',p:'berries'},{emoji:'🪰',s:'fly',p:'flies'}],trick:'યાદ રાખો: જો y પહેલાં સ્વર (a,e,i,o,u) હોય તો ફક્ત -s ઉમેરો: boy→boys, key→keys'},
+    {title:'f/fe ને ves માં બદલવાનો નિયમ',simpleRule:'f અથવા fe સાથે સમાપ્ત થતા શબ્દોમાં f/fe ને ves માં બદલો',explanation:'જે શબ્દો f અથવા fe થી સમાપ્ત થાય છે, તેમનું બહુવચન બનાવવા માટે f અથવા fe ને ves માં બદલો.',color:'#9C27B0',examples:[{emoji:'🔪',s:'knife',p:'knives'},{emoji:'🐺',s:'wolf',p:'wolves'},{emoji:'📚',s:'shelf',p:'shelves'},{emoji:'🍃',s:'leaf',p:'leaves'},{emoji:'👨‍👩‍👧',s:'wife',p:'wives'}]},
+    {title:'અનિયમિત બહુવચન',simpleRule:'કેટલાક શબ્દો કોઈ નિયમનું પાલન કરતા નથી',explanation:'આ શબ્દો અનિયમિત છે. તેમને યાદ રાખવા પડે છે.',color:'#FF9800',examples:[{emoji:'👨',s:'man',p:'men'},{emoji:'👩',s:'woman',p:'women'},{emoji:'🦷',s:'tooth',p:'teeth'},{emoji:'🦶',s:'foot',p:'feet'},{emoji:'🐁',s:'mouse',p:'mice'},{emoji:'🧒',s:'child',p:'children'}],trick:'કેટલાક શબ્દો એકવચન અને બહુવચનમાં સરખા: sheep, fish, deer'}
+  ];
+
+  const quizQuestions=[
+    {type:'sentence',sentence:'I have two _____.', word:'cat',options:['cats','cates','caties','cat'],correct:'cats'},
+    {type:'sentence',sentence:'The _____ are playing.',word:'child',options:['childs','childes','children','child'],correct:'children'},
+    {type:'sentence',sentence:'There are many _____ in the park.',word:'baby',options:['babies','babys','babyies','babyes'],correct:'babies'},
+    {type:'sentence',sentence:'I saw three _____ today.',word:'bus',options:['buses','buss','busies','bus'],correct:'buses'},
+    {type:'sentence',sentence:'The _____ are sharp.',word:'knife',options:['knives','knifes','knifees','knife'],correct:'knives'},
+    {type:'sentence',sentence:'She bought five _____.', word:'dress',options:['dresses','dresss','dresis','dress'],correct:'dresses'},
+    {type:'sentence',sentence:'The _____ are singing.',word:'lady',options:['ladies','ladys','ladyies','lady'],correct:'ladies'},
+    {type:'sentence',sentence:'I need two _____ for the recipe.',word:'potato',options:['potatoes','potatos','potatoies','potato'],correct:'potatoes'},
+    {type:'sentence',sentence:'The _____ are swimming in the pond.',word:'fish',options:['fish','fishes','fishies','fishs'],correct:'fish'},
+    {type:'sentence',sentence:'All the _____ are on the shelf.',word:'book',options:['books','bookes','bookies','book'],correct:'books'},
+    {type:'sentence',sentence:'I saw many _____ in the forest.',word:'deer',options:['deer','deers','deeres','deeries'],correct:'deer'},
+    {type:'sentence',sentence:'The _____ are very tall.',word:'man',options:['men','mans','manes','man'],correct:'men'},
+    {type:'sentence',sentence:'She has two _____.', word:'toy',options:['toys','toies','toyes','toy'],correct:'toys'},
+    {type:'sentence',sentence:'The _____ fell from the tree.',word:'leaf',options:['leaves','leafs','leafes','leaf'],correct:'leaves'},
+    {type:'sentence',sentence:'We need three _____ of bread.',word:'loaf',options:['loaves','loafs','loafes','loaf'],correct:'loaves'},
+    {type:'word',word:'dog',sentence:'dog → _____',options:['dogs','doges','dogies','dog'],correct:'dogs'},
+    {type:'word',word:'box',sentence:'box → _____',options:['boxes','boxs','boxies','box'],correct:'boxes'},
+    {type:'word',word:'city',sentence:'city → _____',options:['cities','citys','cityies','city'],correct:'cities'},
+    {type:'word',word:'leaf',sentence:'leaf → _____',options:['leaves','leafs','leafes','leaf'],correct:'leaves'},
+    {type:'word',word:'man',sentence:'man → _____',options:['men','mans','manes','man'],correct:'men'},
+    {type:'word',word:'watch',sentence:'watch → _____',options:['watches','watchs','watchies','watch'],correct:'watches'},
+    {type:'word',word:'fly',sentence:'fly → _____',options:['flies','flys','flyies','fly'],correct:'flies'},
+    {type:'word',word:'tooth',sentence:'tooth → _____',options:['teeth','tooths','toothes','tooth'],correct:'teeth'},
+    {type:'word',word:'wolf',sentence:'wolf → _____',options:['wolves','wolfs','wolfes','wolf'],correct:'wolves'},
+    {type:'word',word:'class',sentence:'class → _____',options:['classes','classs','clasies','class'],correct:'classes'},
+    {type:'word',word:'story',sentence:'story → _____',options:['stories','storys','storyies','story'],correct:'stories'},
+    {type:'word',word:'foot',sentence:'foot → _____',options:['feet','foots','footes','foot'],correct:'feet'},
+    {type:'word',word:'tomato',sentence:'tomato → _____',options:['tomatoes','tomatos','tomatoies','tomato'],correct:'tomatoes'},
+    {type:'word',word:'church',sentence:'church → _____',options:['churches','churchs','churchies','church'],correct:'churches'},
+    {type:'word',word:'mouse',sentence:'mouse → _____',options:['mice','mouses','mousies','mouse'],correct:'mice'},
+    {type:'word',word:'pen',sentence:'pen → _____',options:['pens','penes','penies','pen'],correct:'pens'},
+    {type:'word',word:'bench',sentence:'bench → _____',options:['benches','benchs','benchies','bench'],correct:'benches'},
+    {type:'word',word:'country',sentence:'country → _____',options:['countries','countrys','countryies','country'],correct:'countries'},
+    {type:'word',word:'half',sentence:'half → _____',options:['halves','halfs','halfes','half'],correct:'halves'},
+    {type:'word',word:'woman',sentence:'woman → _____',options:['women','womans','womanes','woman'],correct:'women'},
+    {type:'word',word:'hero',sentence:'hero → _____',options:['heroes','heros','heroies','hero'],correct:'heroes'},
+    {type:'word',word:'key',sentence:'key → _____',options:['keys','keies','keyes','key'],correct:'keys'},
+    {type:'word',word:'life',sentence:'life → _____',options:['lives','lifes','lifees','life'],correct:'lives'},
+    {type:'word',word:'dish',sentence:'dish → _____',options:['dishes','dishs','dishies','dish'],correct:'dishes'},
+    {type:'word',word:'sheep',sentence:'sheep → _____',options:['sheep','sheeps','sheepes','sheepies'],correct:'sheep'}
+  ];
+
+  const startQuiz=()=>setCurrentAppSlide(1);
+  const backToRules=()=>setCurrentAppSlide(0);
+  const backToQuizSelection=()=>setCurrentAppSlide(1);
+
+  const selectQuizType=(type)=>{
+    setQuizType(type);
+    let qs=quizQuestions;
+    if(type==='sentence') qs=quizQuestions.filter(q=>q.type==='sentence');
+    else if(type==='word') qs=quizQuestions.filter(q=>q.type==='word');
+    setFilteredQuestions(qs);
+    setCurrentQuestion(0);setScore(0);setSelectedOption(null);setShowFeedback(false);setAnswered(false);
+    setCurrentAppSlide(2);
+  };
+
+  const handleOptionSelect=(opt)=>{if(!answered)setSelectedOption(opt);};
+
+  const handleSubmit=()=>{
+    if(!selectedOption||answered)return;
+    if(selectedOption===filteredQuestions[currentQuestion].correct)setScore(s=>s+1);
+    setShowFeedback(true);setAnswered(true);
+  };
+
+  const handleNext=()=>{
+    if(currentQuestion<filteredQuestions.length-1){
+      setCurrentQuestion(q=>q+1);setSelectedOption(null);setShowFeedback(false);setAnswered(false);
+    }else{
+      const fin=score+(selectedOption===filteredQuestions[currentQuestion].correct?1:0);
+      const pct=Math.round(fin/filteredQuestions.length*100);
+      const msg=pct>=90?'🌟 શાનદાર!':pct>=75?'👍 ખૂબ સારું!':pct>=60?'😊 સારું!':'💪 ફરી પ્રયાસ કરો!';
+      alert('ક્વિઝ પૂર્ણ!\n\nસ્કોર: '+fin+'/'+filteredQuestions.length+'\n'+pct+'%\n\n'+msg);
+      backToQuizSelection();
+    }
+  };
+
+  const c=rulesSlides[currentSlide];
+  const q=filteredQuestions[currentQuestion];
+
+  const FilledBlank=({opt,ans,correct})=>(
+    opt?(
+      <span style={{display:'inline-block',minWidth:'80px',padding:'2px 12px',borderRadius:'8px',background:ans?(opt===correct?'#4CAF50':'#f44336'):'#2196F3',color:'white',margin:'0 4px',transition:'background 0.3s',fontWeight:'bold'}}>{opt}</span>
+    ):(
+      <span style={{display:'inline-block',minWidth:'80px',borderBottom:'3px dashed #4CAF50',margin:'0 4px',color:'#aaa',fontWeight:'normal',fontSize:'85%'}}>?????</span>
+    )
+  );
+
+  return (
+    <div style={{background:'linear-gradient(135deg,#667eea 0%,#764ba2 100%)',minHeight:'100vh',height:ls?'100vh':'auto',padding:pd('8px','10px','20px'),display:'flex',alignItems:'center',justifyContent:'center',overflow:ls?'hidden':'auto'}}>
+      <div style={{maxWidth:isMobile?'100%':isTablet?'600px':'800px',width:'100%',margin:'0 auto',height:ls?'100%':'auto',display:'flex',flexDirection:'column'}}>
+
+        {/* RULES SLIDE */}
+        {currentAppSlide===0&&(
+          <div style={{background:'white',borderRadius:'20px',boxShadow:'0 10px 25px rgba(0,0,0,0.2)',overflow:'hidden',display:'flex',flexDirection:'column',height:ls?'100%':'auto'}}>
+            <div style={{background:'#2196F3',color:'white',padding:pd('8px','12px','15px'),textAlign:'center',flexShrink:0}}>
+              <h2 style={{fontSize:fs('16px','18px','22px'),marginBottom:'4px'}}>એકવચન-બહુવચન નિયમો - સરળ સમજ</h2>
+              <p style={{fontSize:ls?'11px':'14px'}}>ખૂબ જ સરળ રીતે સમજો Singular-Plural ના નિયમો</p>
+            </div>
+            <div style={{padding:pd('8px','10px','15px'),flex:1,overflowY:'auto',minHeight:0}}>
+              <div style={{background:'#f8f9fa',borderRadius:'15px',padding:pd('10px','15px','20px'),borderLeft:'5px solid '+c.color}}>
+                <div style={{fontSize:fs('14px','18px','22px'),fontWeight:'bold',textAlign:'center',marginBottom:ls?'8px':'14px',padding:pd('6px','8px','10px'),borderRadius:'10px',color:'white',background:c.color}}>{c.title}</div>
+                <div style={{fontSize:fs('13px','16px','18px'),textAlign:'center',marginBottom:ls?'8px':'14px',fontWeight:'bold',color:'#333'}}>{c.simpleRule}</div>
+                <div style={{background:'#e3f2fd',padding:pd('6px','10px','12px'),borderRadius:'10px',marginBottom:ls?'8px':'14px',lineHeight:'1.5',fontSize:fs('12px','14px','16px')}}><strong>સરળ નિયમ:</strong> {c.explanation}</div>
+                <div style={{background:'#f1f8e9',padding:pd('6px','10px','12px'),borderRadius:'10px'}}>
+                  {c.examples.map((ex,i)=>(
+                    <div key={i} style={{display:'flex',alignItems:'center',margin:ls?'3px 0':'7px 0',padding:'3px',fontSize:fs('12px','14px','16px')}}>
+                      <span style={{fontSize:ls?'16px':'20px',marginRight:'8px',width:'24px'}}>{ex.emoji}</span>
+                      <span><span style={{fontWeight:'bold',color:'#2196F3'}}>{ex.s}</span>{' → '}<span style={{fontWeight:'bold',color:'#4CAF50'}}>{ex.p}</span></span>
+                    </div>
+                  ))}
+                </div>
+                {c.trick&&<div style={{background:'#fff3e0',padding:pd('6px','10px','12px'),borderRadius:'10px',marginTop:'8px',borderLeft:'4px solid #FF9800',fontSize:fs('11px','13px','14px')}}><strong style={{color:'#E65100'}}>💡 </strong>{c.trick}</div>}
+              </div>
+            </div>
+            <div style={{display:'flex',padding:pd('6px','10px','12px'),background:'#f5f5f5',gap:'8px',flexWrap:'wrap',flexShrink:0}}>
+              <button onClick={()=>setCurrentSlide(s=>Math.max(0,s-1))} disabled={currentSlide===0} style={{background:'#2196F3',color:'white',border:'none',padding:pd('8px 10px','10px 14px','12px 20px'),borderRadius:'8px',cursor:currentSlide===0?'not-allowed':'pointer',fontWeight:'bold',fontSize:fs('12px','14px','16px'),flex:1,opacity:currentSlide===0?0.5:1}}>← પાછળ</button>
+              <button onClick={()=>setCurrentSlide(s=>Math.min(rulesSlides.length-1,s+1))} disabled={currentSlide===rulesSlides.length-1} style={{background:'#2196F3',color:'white',border:'none',padding:pd('8px 10px','10px 14px','12px 20px'),borderRadius:'8px',cursor:currentSlide===rulesSlides.length-1?'not-allowed':'pointer',fontWeight:'bold',fontSize:fs('12px','14px','16px'),flex:1,opacity:currentSlide===rulesSlides.length-1?0.5:1}}>આગળ →</button>
+              <button onClick={startQuiz} style={{background:'linear-gradient(135deg,#4CAF50,#45a049)',color:'white',border:'none',borderRadius:'8px',padding:pd('8px 10px','10px 14px','12px 20px'),fontSize:fs('12px','14px','16px'),fontWeight:'bold',cursor:'pointer',flex:1}}>ક્વિઝ 🎯</button>
+            </div>
+            <div style={{display:'flex',justifyContent:'center',padding:ls?'4px':'8px',background:'#f5f5f5',flexShrink:0}}>
+              {rulesSlides.map((_,i)=><div key={i} onClick={()=>setCurrentSlide(i)} style={{width:ls?'8px':'12px',height:ls?'8px':'12px',background:i===currentSlide?'#2196F3':'#ccc',borderRadius:'50%',margin:'0 4px',cursor:'pointer'}}/>)}
+            </div>
+            <div style={{textAlign:'center',padding:pd('6px','10px','14px'),background:'#333',color:'white',fontSize:fs('10px','12px','14px'),borderRadius:'0 0 20px 20px',flexShrink:0}}>
+              <div style={{fontWeight:'bold',marginBottom:'3px'}}>Pipardi 2 Primary School</div>
+              <div style={{fontStyle:'italic'}}>Makvana Sanjaysir</div>
+            </div>
+          </div>
+        )}
+
+        {/* QUIZ TYPE SELECTION */}
+        {currentAppSlide===1&&(
+          <div style={{background:'white',borderRadius:'20px',boxShadow:'0 10px 25px rgba(0,0,0,0.2)',overflow:'hidden',display:'flex',flexDirection:'column',height:ls?'100%':'auto'}}>
+            <div style={{background:'#4CAF50',color:'white',padding:pd('10px','15px','20px'),textAlign:'center',flexShrink:0}}>
+              <h2 style={{fontSize:fs('16px','20px','24px'),marginBottom:'8px'}}>ક્વિઝ પ્રકાર પસંદ કરો</h2>
+              <button onClick={backToRules} style={{background:'rgba(255,255,255,0.2)',color:'white',border:'1px solid rgba(255,255,255,0.5)',borderRadius:'20px',padding:'6px 14px',cursor:'pointer',fontSize:fs('11px','13px','14px')}}>← નિયમો પર પાછા</button>
+            </div>
+            <div style={{padding:pd('12px','20px','30px'),flex:1,display:'flex',alignItems:'center',overflow:'auto'}}>
+              <div style={{display:'grid',gap:ls?'10px':'15px',gridTemplateColumns:isLandscape?'repeat(3,1fr)':'1fr',width:'100%'}}>
+                {[{type:'all',emoji:'🎯',label:'બધા પ્રશ્નો (40)',desc:'વાક્ય અને શબ્દ બંને',bg:'linear-gradient(135deg,#667eea,#764ba2)'},{type:'sentence',emoji:'📝',label:'વાક્ય ક્વિઝ (15)',desc:'વાક્યમાં ખાલી જગ્યા ભરો',bg:'linear-gradient(135deg,#2196F3,#1976D2)'},{type:'word',emoji:'📖',label:'શબ્દ ક્વિઝ (25)',desc:'શબ્દનું બહુવચન શોધો',bg:'linear-gradient(135deg,#FF9800,#F57C00)'}].map(btn=>(
+                  <button key={btn.type} onClick={()=>selectQuizType(btn.type)} style={{background:btn.bg,color:'white',border:'none',borderRadius:'15px',padding:ls?'14px':'22px',cursor:'pointer',textAlign:'left',boxShadow:'0 4px 15px rgba(0,0,0,0.2)'}}>
+                    <div style={{fontSize:ls?'24px':'32px',marginBottom:'8px'}}>{btn.emoji}</div>
+                    <div style={{fontSize:fs('14px','18px','20px'),fontWeight:'bold',marginBottom:'4px'}}>{btn.label}</div>
+                    <div style={{fontSize:fs('11px','13px','14px'),opacity:0.9}}>{btn.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* QUIZ QUESTIONS */}
+        {currentAppSlide===2&&q&&(
+          <div style={{background:'white',borderRadius:'20px',boxShadow:'0 10px 25px rgba(0,0,0,0.2)',overflow:'hidden',display:'flex',flexDirection:'column',height:ls?'100%':'auto'}}>
+            <div style={{background:'#4CAF50',color:'white',padding:pd('8px','12px','15px'),textAlign:'center',flexShrink:0}}>
+              <h2 style={{fontSize:fs('16px','18px','22px'),marginBottom:'6px'}}>{quizType==='all'?'સંપૂર્ણ ક્વિઝ':quizType==='sentence'?'વાક્ય ક્વિઝ':'શબ્દ ક્વિઝ'}</h2>
+              <button onClick={backToQuizSelection} style={{background:'rgba(255,255,255,0.2)',color:'white',border:'1px solid rgba(255,255,255,0.5)',borderRadius:'20px',padding:'5px 12px',cursor:'pointer',fontSize:fs('11px','13px','14px')}}>← પાછા જાઓ</button>
+            </div>
+            <div style={{height:ls?'4px':'6px',background:'#e9ecef',margin:ls?'6px 10px':'8px 12px',borderRadius:'3px',overflow:'hidden',flexShrink:0}}>
+              <div style={{height:'100%',background:'#4CAF50',width:(currentQuestion+1)/filteredQuestions.length*100+'%',transition:'width 0.3s'}}/>
+            </div>
+            <div style={{padding:pd('10px','15px','20px'),flex:1,overflowY:'auto',minHeight:0}}>
+              {/* Question Box */}
+              <div style={{background:'#f8f9fa',border:'2px solid #e9ecef',borderRadius:'15px',padding:pd('10px','15px','20px'),marginBottom:pd('10px','15px','20px'),textAlign:'center'}}>
+                {q.type==='word'?(
+                  <>
+                    <div style={{fontSize:fs('24px','28px','36px'),fontWeight:'bold',color:'#2196F3',margin:ls?'8px 0':'14px 0'}}>{q.word}</div>
+                    <div style={{fontSize:fs('18px','20px','26px'),fontWeight:'bold',margin:ls?'6px 0':'10px 0'}}>
+                      {q.word}{' → '}
+                      {selectedOption?(
+                        <span style={{display:'inline-block',minWidth:'80px',padding:'2px 12px',borderRadius:'8px',background:answered?(selectedOption===q.correct?'#4CAF50':'#f44336'):'#2196F3',color:'white',transition:'background 0.3s',fontWeight:'bold'}}>{selectedOption}</span>
+                      ):(
+                        <span style={{display:'inline-block',minWidth:'80px',borderBottom:'3px dashed #4CAF50',color:'#aaa',fontWeight:'normal',fontSize:'85%'}}>?????</span>
+                      )}
+                    </div>
+                  </>
+                ):(
+                  <div style={{fontSize:fs('15px','17px','21px'),fontWeight:'bold',color:'#333',lineHeight:'1.8'}}>
+                    {q.sentence.split('_____').map((part,i,arr)=>(
+                      <span key={i}>{part}{i<arr.length-1&&(
+                        selectedOption?(
+                          <span style={{display:'inline-block',minWidth:'80px',padding:'2px 12px',borderRadius:'8px',background:answered?(selectedOption===q.correct?'#4CAF50':'#f44336'):'#2196F3',color:'white',margin:'0 4px',transition:'background 0.3s',fontWeight:'bold'}}>{selectedOption}</span>
+                        ):(
+                          <span style={{display:'inline-block',minWidth:'80px',borderBottom:'3px dashed #4CAF50',margin:'0 4px',color:'#aaa',fontWeight:'normal',fontSize:'85%'}}>?????</span>
+                        )
+                      )}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* Options 2x2 grid */}
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:pd('6px','10px','12px'),marginBottom:pd('8px','12px','14px')}}>
+                {q.options.map((opt,i)=>(
+                  <button key={i} onClick={()=>handleOptionSelect(opt)} disabled={answered} style={{background:selectedOption===opt?'#4CAF50':'#2196F3',color:'white',border:'none',borderRadius:'10px',padding:pd('10px 6px','12px 8px','14px 10px'),fontSize:fs('14px','16px','18px'),fontWeight:'bold',cursor:answered?'not-allowed':'pointer',minHeight:ls?'40px':'48px',display:'flex',alignItems:'center',justifyContent:'center',transition:'background 0.2s'}}>{opt}</button>
+                ))}
+              </div>
+              {showFeedback&&<div style={{textAlign:'center',fontSize:fs('12px','14px','16px'),fontWeight:'bold',padding:pd('6px','8px','10px'),borderRadius:'8px',marginBottom:'10px',background:selectedOption===q.correct?'#d4edda':'#f8d7da',color:selectedOption===q.correct?'#155724':'#721c24'}}>{selectedOption===q.correct?'✓ સાચો જવાબ!':'✗ ખોટો જવાબ! સાચો: '+q.correct}</div>}
+              {!answered?(
+                <button onClick={handleSubmit} disabled={!selectedOption} style={{background:'#FF9800',color:'white',border:'none',borderRadius:'10px',padding:pd('10px','12px','15px'),width:'100%',fontSize:fs('14px','16px','18px'),fontWeight:'bold',cursor:!selectedOption?'not-allowed':'pointer',opacity:!selectedOption?0.5:1}}>જવાબ તપાસો</button>
+              ):(
+                <button onClick={handleNext} style={{background:'#FF9800',color:'white',border:'none',borderRadius:'10px',padding:pd('10px','12px','15px'),width:'100%',fontSize:fs('14px','16px','18px'),fontWeight:'bold',cursor:'pointer'}}>{currentQuestion<filteredQuestions.length-1?'આગળનો પ્રશ્ન →':'પરિણામ જુઓ 🎉'}</button>
+              )}
+            </div>
+            <div style={{textAlign:'center',padding:pd('8px','10px','12px'),fontSize:fs('12px','14px','16px'),background:'#f9f9f9',borderTop:'1px solid #eee',flexShrink:0}}>
+              <strong>પ્રશ્ન:</strong> {currentQuestion+1}/{filteredQuestions.length} | <strong>સ્કોર:</strong> {score}/{filteredQuestions.length}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+const root=ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>
